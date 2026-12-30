@@ -66,4 +66,5 @@ End If
 ' 4. Run the Node.js server with a hidden window (style 0). It opens the browser when it is ready,
 '    which takes a little longer the first time.
 objShell.CurrentDirectory = projectRoot
+objShell.Environment("PROCESS")("OPEN_BROWSER") = "true"
 objShell.Run "node backend/server.js", 0, False

@@ -31,12 +31,19 @@ const { server, stop } = createFileShare(readTls(), () => {
   mdns?.destroy();
   deleteLeftoverFiles();
   logger.info('JAVIN FileShare has stopped.');
-  process.exit(0);
+  process.exit();
 });
 const mdns = startMdnsResponder(config.customHost, getLocalIP(), logger);
 
 process.on('SIGINT', () => void stop());
 process.on('SIGTERM', () => void stop());
+// A forgotten error must neither end everyone's transfers without a word nor leave files behind.
+process.on('unhandledRejection', (reason) => logger.error('Unexpected error:', reason));
+process.on('uncaughtException', (err) => {
+  logger.error('Stopping after an unexpected error:', err);
+  process.exitCode = 1;
+  void stop();
+});
 
 server.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code !== 'EADDRINUSE') throw err;
@@ -50,5 +57,8 @@ server.listen(config.port, config.host, async () => {
   const url = pageUrl(config.customHost || getLocalIP());
   logger.info(`JAVIN FileShare is running on ${url}`);
   if (!config.openBrowser) return;
-  await open(url).catch((err) => logger.info(`Could not open the browser: ${err.message}`));
+  // Works without the network, and does not depend on other devices finding this one by name.
+  await open(pageUrl('localhost')).catch((err) =>
+    logger.info(`Could not open the browser: ${err.message}`),
+  );
 });

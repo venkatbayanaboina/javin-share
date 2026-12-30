@@ -102,8 +102,14 @@ describe('transfer', () => {
     const { url } = await until(() => phone.downloads.find((d) => d.fileId === id));
     await host.status(offer.transferId, 'done');
 
-    const first = await phone.request(url, { headers: { range: 'bytes=0-999' } });
+    const beyond = await phone.request(url, { headers: { range: `bytes=${2 * MB}-` } });
+    assert.equal(beyond.status, 416);
+    const first = await phone.request(url, {
+      headers: { range: 'bytes=0-999', 'accept-encoding': 'gzip' },
+    });
     assert.equal(first.status, 206);
+    // Compressed bytes would neither match the range nor the size of the file.
+    assert.equal(first.headers.get('content-encoding'), null);
     const start = Buffer.from(await first.arrayBuffer());
     const rest = await phone.request(url, {
       headers: { range: 'bytes=1000-', 'if-range': first.headers.get('etag') },

@@ -30,7 +30,7 @@ the page both import. This is the order of events.
 | Stop, or leave as a receiver                 | `cancel`        | anyone involved                   |
 
 The server asks for a few small files at a time, and tells each receiver to download up to three at a
-time. Receivers download a file while it is still being uploaded.
+time (`MAX_CONCURRENT_DOWNLOADS`). Receivers download a file while it is still being uploaded.
 
 ### Upload: `POST /api/files/:id`
 

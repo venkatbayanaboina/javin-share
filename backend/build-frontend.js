@@ -24,11 +24,13 @@ export function buildFrontend() {
 
   console.log(exists ? 'Updating the page...' : 'Preparing the page. This happens only once...');
   try {
-    const run = (command) => execSync(command, { cwd: frontend, stdio: 'pipe' });
+    // An .env of an earlier version may say `development`, which makes the page large and slow.
+    const env = { ...process.env, NODE_ENV: 'production' };
+    const run = (command) => execSync(command, { cwd: frontend, stdio: 'pipe', env });
     const lock = path.join(frontend, 'package-lock.json');
     const installed = path.join(frontend, 'node_modules', '.package-lock.json');
     if (!fs.existsSync(installed) || newestChange(lock) > newestChange(installed)) {
-      run('npm ci --no-audit --no-fund');
+      run('npm ci --include=dev --no-audit --no-fund');
     }
     run('npm run build');
   } catch (err) {

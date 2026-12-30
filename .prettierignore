@@ -7,8 +7,6 @@ backend/certs
 package-lock.json
 backend/device_names.json
 # Plans and reports of earlier versions
-docs/*PLAN.md
-docs/PHASE_PROGRESS.md
-docs/POST_RESTRUCTURE_ROADMAP.md
+docs/archive
 docs/evaluation_of_architecture.md
 docs/benchmarks

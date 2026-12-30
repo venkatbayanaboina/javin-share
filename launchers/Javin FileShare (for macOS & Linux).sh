@@ -8,6 +8,7 @@ BACKEND_DIR="$SCRIPT_DIR/../backend"
 # 2. Add common Node.js installation paths to PATH if not already present
 NVM_NODE_DIR=""
 if [ -d "$HOME/.nvm/versions/node" ]; then
+  # shellcheck disable=SC2012  # the names of nvm folders are simple
   LATEST_NVM=$(ls "$HOME/.nvm/versions/node" 2>/dev/null | sort -V | tail -n 1 || echo "")
   if [ -n "$LATEST_NVM" ]; then
     NVM_NODE_DIR="$HOME/.nvm/versions/node/$LATEST_NVM/bin"
@@ -58,7 +59,7 @@ fi
 # Load CUSTOM_HOST from .env if available
 CUSTOM_HOST=""
 if [ -f "$SCRIPT_DIR/../.env" ]; then
-  CUSTOM_HOST=$(grep -E "^CUSTOM_HOST=" "$SCRIPT_DIR/../.env" | cut -d'=' -f2- | tr -d '"'\''\r' || echo "")
+  CUSTOM_HOST=$(grep -E "^CUSTOM_HOST=" "$SCRIPT_DIR/../.env" | cut -d'=' -f2- | tr -d "\"'\r" || echo "")
 fi
 
 # Reset if using legacy sslip.io wildcard, old javin-share- dash format, or random-suffix local hosts
@@ -83,7 +84,7 @@ echo "    JAVIN FileShare Launcher"
 echo "========================================"
 echo "=> Detected IP: $DEVICE_IP"
 if [ -n "$CUSTOM_HOST" ]; then
-  echo "=> Custom Host: $CUSTOM_HOST"
+  echo "=> Custom Host: $CUSTOM_HOST (for other devices)"
 fi
 echo "========================================"
 echo
@@ -103,7 +104,7 @@ fi
 # old one for as long as it works.
 cert_is_usable() {
   local cert="$BACKEND_DIR/certs/cert.pem" text
-  [ -f "$cert" ] && [ -f "$BACKEND_DIR/certs/key.pem" ] || return 1
+  if [ ! -f "$cert" ] || [ ! -f "$BACKEND_DIR/certs/key.pem" ]; then return 1; fi
   openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null 2>&1 || return 1
   text=$(openssl x509 -in "$cert" -noout -text)
   [[ "$text" == *"Digital Signature"* && "$text" == *"$CUSTOM_HOST"* ]]
@@ -184,11 +185,10 @@ fi
 
 chmod 600 "$BACKEND_DIR/certs/key.pem"
 
-# 7. Set up Linux desktop entry if on Linux
+# 7. Set up the Linux shortcuts, outside this folder so that the project stays unchanged
 if [[ "${OSTYPE:-}" != darwin* ]]; then
-  DESKTOP_FILE="$SCRIPT_DIR/Javin FileShare (for Linux).desktop"
-  echo "=> Registering Linux Desktop Shortcuts..."
-  cat > "$DESKTOP_FILE" << EOF
+  install_desktop_entry() {
+    cat > "$1/Javin FileShare.desktop" << EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
@@ -199,21 +199,23 @@ Icon=$SCRIPT_DIR/icon.png
 Terminal=true
 Categories=Network;FileTransfer;
 EOF
-  chmod +x "$DESKTOP_FILE"
-
+    chmod +x "$1/Javin FileShare.desktop"
+  }
+  echo "=> Registering Linux Desktop Shortcuts..."
   if [ -d "$HOME/.local/share/applications" ]; then
-    cp "$DESKTOP_FILE" "$HOME/.local/share/applications/Javin FileShare.desktop"
+    install_desktop_entry "$HOME/.local/share/applications"
   fi
   if [ -d "$HOME/Desktop" ]; then
-    cp "$DESKTOP_FILE" "$HOME/Desktop/Javin FileShare.desktop"
+    install_desktop_entry "$HOME/Desktop"
     gio set "$HOME/Desktop/Javin FileShare.desktop" metadata::trusted true 2>/dev/null || true
-    chmod +x "$HOME/Desktop/Javin FileShare.desktop"
   fi
   echo "=> ✓ Shortcuts created!"
   echo
 fi
 
-# 8. Start the server. It opens the browser itself as soon as it is ready.
+# 8. Start the server. It opens the browser itself as soon as it is ready, even if
+#    an .env from an earlier version, whose launchers opened the browser, says otherwise.
 echo "=> Starting JAVIN FileShare..."
 cd "$SCRIPT_DIR/.."
+export OPEN_BROWSER=true
 exec node backend/server.js

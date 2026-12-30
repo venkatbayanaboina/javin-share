@@ -16,6 +16,7 @@ only needs a browser. Files never leave your network.
   several times faster than Wi-Fi, so your network sets the speed.
 - **Interruptions do not matter.** A transfer continues where it stopped when a device loses its
   connection.
+- **Phones stay awake.** The screen stays on while a transfer runs, because sleeping phones slow it down.
 - **Private.** Encrypted connection, no accounts, nothing loaded from the internet.
 
 ![The page in dark colours](docs/screenshots/dark.jpg)
@@ -50,6 +51,16 @@ Copy `.env.example` to `.env`. Every setting is explained there. The most useful
 | `MAX_FILE_SIZE_BYTES` | 50 GB     | Largest file                                                                    |
 | `PIN_EXPIRY_MS`       | 5 minutes | How long a PIN is valid                                                         |
 | `TRANSFER_MODE`       | `disk`    | `memory` never stores files on the host, but the slowest receiver sets the pace |
+
+## Getting the most out of your network
+
+- Connect the host computer by cable if you can. Otherwise use 5 or 6 GHz Wi-Fi. Over Wi-Fi every file
+  travels twice, to the host and on to the receiver.
+- Devices cannot find each other in guest networks and networks with _client isolation_ or _AP
+  isolation_. Switch it off, or use the hotspot of a phone.
+- To see what your network can do, measure it with `iperf3` between the host and another computer. If
+  the app is much slower than that, something is wrong with the app. If not, it is the network.
+- On a Linux host, `sysctl net.ipv4.tcp_congestion_control=bbr` can help when the signal is weak.
 
 ## Development
 

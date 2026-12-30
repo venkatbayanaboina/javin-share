@@ -27,6 +27,7 @@ iPhone and one Android phone.
 ## Interruptions
 
 - [ ] Wi-Fi off for 10 seconds while sending: continues by itself
+- [ ] The screen of a phone stays on while a transfer runs, and turns off as usual afterwards
 - [ ] Phone locked for a minute while sending, and while receiving
 - [ ] Reload the page while receiving: the transfer goes on
 

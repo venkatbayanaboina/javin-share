@@ -1,3 +1,4 @@
+import compression from 'compression';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { config } from '../config.ts';
@@ -18,6 +19,8 @@ export function createApp(session: Session): Express {
 
   app.use('/api', createFilesRouter(session), createApiRouter(session));
   app.get(OLD_PAGES, (_req, res) => res.redirect('/'));
+  // Only the page itself. Files that people send must reach them byte for byte, at full speed.
+  app.use(compression());
   // The names of built files change with their content.
   app.use(
     '/assets',

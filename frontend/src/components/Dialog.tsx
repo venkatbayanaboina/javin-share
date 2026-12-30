@@ -9,13 +9,14 @@ const TOO_QUICK_MS = 500;
 export function Dialog(props: { title: string; onClose?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const openedAt = useRef(0);
+  const mustAnswer = !props.onClose;
   useEffect(() => {
     openedAt.current = performance.now();
     const dialog = ref.current!;
     dialog.showModal();
-    if (!props.onClose) dialog.focus();
+    if (mustAnswer) dialog.focus();
     return () => dialog.close();
-  }, []);
+  }, [mustAnswer]);
 
   return (
     <dialog
@@ -24,7 +25,7 @@ export function Dialog(props: { title: string; onClose?: () => void; children: R
       tabIndex={-1}
       onClickCapture={(e) => {
         const quick = performance.now() - openedAt.current < TOO_QUICK_MS;
-        if (quick && !props.onClose) e.stopPropagation();
+        if (quick && mustAnswer) e.stopPropagation();
       }}
       aria-labelledby="dialog-title"
       onCancel={(e) => {

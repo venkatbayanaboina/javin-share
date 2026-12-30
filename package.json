@@ -9,7 +9,7 @@
     "build": "npm run build --prefix frontend",
     "test": "npm test --prefix backend",
     "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
-    "lint": "npm run lint --prefix backend",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
     "format": "npm run format --prefix backend",
     "format:check": "npm run format:check --prefix backend",
     "benchmark": "npm run benchmark --prefix backend",

@@ -56,6 +56,8 @@ export const config = {
     mode: env.TRANSFER_MODE === 'memory' ? 'memory' : 'disk',
     memoryWhenDiskFull: env.TRANSFER_MEMORY_WHEN_DISK_FULL !== 'false',
     memoryBufferBytes: number('TRANSFER_MEMORY_BUFFER_BYTES', 8 * MB),
+    /** Browsers open at most six connections to one server, and the page needs some itself. */
+    downloadsPerReceiver: Math.max(1, number('MAX_CONCURRENT_DOWNLOADS', 3)),
     /** Memory mode: how long the upload waits for receivers to connect. */
     connectMs: number('TRANSFER_CONNECT_MS', 30 * 1000),
     /** How long an interrupted upload or download can still be resumed. */

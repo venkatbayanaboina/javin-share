@@ -5,10 +5,17 @@ set SCRIPT_DIR=%~dp0
 set BACKEND_DIR=%SCRIPT_DIR%..\backend
 set PORT=4000
 
+:: Started as administrator, a script begins in the Windows folder
+cd /d "%SCRIPT_DIR%"
+
 :: Extract CUSTOM_HOST from .env using PowerShell
 set CUSTOM_HOST=
 for /f "usebackq tokens=*" %%i in (`powershell -Command "if (Test-Path '..\.env') { $match = Select-String -Path '..\.env' -Pattern '^CUSTOM_HOST='; if ($match) { $match.Line.Split('=')[1].Trim(\"'`\" \") } }" 2^>nul`) do (
     set CUSTOM_HOST=%%i
+)
+
+for /f "usebackq tokens=*" %%i in (`powershell -Command "if (Test-Path '..\.env') { $match = Select-String -Path '..\.env' -Pattern '^PORT='; if ($match) { $match.Line.Split('=')[1].Trim(\"'`\" \") } }" 2^>nul`) do (
+    set PORT=%%i
 )
 
 :: Get the device's IP address
@@ -20,10 +27,7 @@ for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
 if "%DEVICE_IP%"=="" set DEVICE_IP=localhost
 if "%DEVICE_IP%"=="127.0.0.1" set DEVICE_IP=localhost
 
-set DISPLAY_HOST=%DEVICE_IP%
-if not "%CUSTOM_HOST%"=="" set DISPLAY_HOST=%CUSTOM_HOST%
-
-set URL=https://%DISPLAY_HOST%:%PORT%
+set URL=https://localhost:%PORT%
 
 echo ========================================
 echo    JAVIN FileShare - Complete Setup
@@ -200,6 +204,7 @@ echo => Press any key to start the server...
 pause >nul
 
 echo => Starting FileShare server. Your browser opens when it is ready.
+set OPEN_BROWSER=true
 node backend/server.js
 
 popd

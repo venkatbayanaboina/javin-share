@@ -1,6 +1,7 @@
 import { Settings2, WifiOff, X } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SessionClient } from '../lib/session-client.ts';
+import { keepAwake } from '../lib/wake-lock.ts';
 import { Devices } from './Devices.tsx';
 import { Header } from './Header.tsx';
 import { InvitePanel, InviteWelcome } from './Invite.tsx';
@@ -17,6 +18,9 @@ export function Session({ client, hostName }: { client: SessionClient; hostName:
   useEffect(() => client.onProblem(setProblem), [client]);
 
   const { me, devices, transfers, phase } = state;
+  const busy = me !== null && transfers.some((t) => isActive(t, me.id));
+  useEffect(() => (busy ? keepAwake() : undefined), [busy]);
+
   // Keep the page, and the files chosen on it, when the only other device drops out for a moment.
   if (devices.length > 1 && !metSomeone) setMetSomeone(true);
   if (!me) {

@@ -9,7 +9,9 @@ import { FileRow } from './FileRow.tsx';
 function useFileDrop(onFiles: (files: File[]) => void): boolean {
   const [over, setOver] = useState(false);
   const handler = useRef(onFiles);
-  handler.current = onFiles;
+  useEffect(() => {
+    handler.current = onFiles;
+  });
   useEffect(() => {
     // Enter and leave also fire for every element on the way, so they are counted.
     let depth = 0;

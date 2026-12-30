@@ -128,6 +128,23 @@ describe('access', () => {
     assert.equal((await browser.request('/join-pin.html')).headers.get('location'), '/');
   });
 
+  it('never leaves its folders, whatever a request asks for', async () => {
+    const guest = await share.guest('Guest');
+    const device = `device=${guest.id}`;
+    for (const id of ['..%2f..%2fcerts%2fkey.pem', '%2e%2e%2fkey.pem', '%00', 'a%5c..%5cb']) {
+      assert.equal((await guest.request(`/api/files/${id}`)).status, 404);
+      assert.equal((await guest.request(`/api/files/${id}/download?${device}`)).status, 404);
+      assert.equal((await guest.upload(id, 0, Buffer.from('x'))).status, 404);
+    }
+    for (const id of ['../../x', 'a/b', '', 'x'.repeat(200), 7, null]) {
+      const files = [{ id, name: 'x', size: 1 }];
+      assert.equal((await guest.socket.emitWithAck('offer', { files })).ok, false);
+    }
+    for (const url of ['/..%2f..%2fbackend%2fcerts%2fkey.pem', '/assets/..%2f..%2fpackage.json']) {
+      assert.ok([403, 404].includes((await guest.request(url)).status));
+    }
+  });
+
   it('answers broken requests without details', async () => {
     const res = await share.newBrowser().request('/api/join', {
       method: 'POST',
@@ -139,7 +156,35 @@ describe('access', () => {
   });
 });
 
+describe('stopping', () => {
+  it('does not wait for requests that never end', async () => {
+    const share = await startFileShare();
+    const { port } = share.server.address();
+    const socket = tls.connect(port, '127.0.0.1', { rejectUnauthorized: false });
+    socket.on('error', () => {});
+    socket.write('POST /api/join HTTP/1.1\r\nHost: localhost\r\nContent-Length: 50\r\n\r\n{');
+    await until(() => new Promise((resolve) => share.server.getConnections((_, n) => resolve(n))));
+    await wait(50);
+    const start = Date.now();
+    await share.close();
+    assert.ok(Date.now() - start < 3000, `took ${Date.now() - start} ms`);
+  });
+});
+
 describe('PIN guessing', () => {
+  it('does not believe a device that claims another address', async () => {
+    const share = await startFileShare();
+    const guess = (n) =>
+      share.newBrowser().request('/api/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.0.0.${n}` },
+        body: '{"pin":"wrong"}',
+      });
+    for (let i = 0; i < config.pin.maxAttempts; i++) await guess(i);
+    assert.equal((await guess(99)).status, 429);
+    await share.close();
+  });
+
   it('locks an address after too many wrong PINs', async () => {
     const share = await startFileShare();
     const browser = share.newBrowser();

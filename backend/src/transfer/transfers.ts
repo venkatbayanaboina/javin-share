@@ -14,8 +14,6 @@ const MAX_FINISHED_KEPT = 50;
 /** Small files are uploaded side by side, so that the pauses between them do not add up. */
 const PARALLEL_FILES = 4;
 const PARALLEL_BYTES = 32 * 1024 * 1024;
-/** Browsers open at most six connections to one server, and the page needs some itself. */
-const DOWNLOADS_PER_RECEIVER = 3;
 
 type Emit = <E extends keyof ServerEvents>(
   deviceId: string,
@@ -290,7 +288,7 @@ export class Transfers {
     ).length;
     for (const { entry, fileId, relay } of waiting) {
       if (relay.stateOf(deviceId) !== 'queued') continue;
-      if (relay.mode === 'disk' && running >= DOWNLOADS_PER_RECEIVER) continue;
+      if (relay.mode === 'disk' && running >= config.transfer.downloadsPerReceiver) continue;
       running++;
       relay.markAsked(deviceId);
       this.#requestDownload(entry, fileId, deviceId);
