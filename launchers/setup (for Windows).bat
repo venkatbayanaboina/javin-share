@@ -161,15 +161,6 @@ if exist "%BACKEND_DIR%\certs\cert.pem" (
     echo => ✓ Certificate installed successfully!
   )
 
-  echo => Setting up application icon...
-  :: Download a beautiful sharing icon (.ico) to launchers folder using PowerShell
-  powershell -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; (New-Object System.Net.WebClient).DownloadFile('https://img.icons8.com/color/48/share.ico', '%SCRIPT_DIR%icon.ico')" 2>nul
-  if exist "%SCRIPT_DIR%icon.ico" (
-    echo => ✓ Application icon downloaded successfully!
-  ) else (
-    echo => ⚠️ Warning: Could not download application icon. Fallback icon will be used.
-  )
-
   echo => Creating desktop shortcut...
   :: Create Windows desktop shortcut using PowerShell
   powershell -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut(\"$env:PUBLIC\Desktop\JAVIN FileShare.lnk\"); $Shortcut.TargetPath = \"%SCRIPT_DIR%Javin FileShare (for Windows).vbs\"; $Shortcut.WorkingDirectory = \"%SCRIPT_DIR%\"; if (Test-Path \"%SCRIPT_DIR%icon.ico\") { $Shortcut.IconLocation = \"%SCRIPT_DIR%icon.ico\" }; $Shortcut.Save()" 2>nul
@@ -195,16 +186,6 @@ echo => All setup complete! Starting server...
 echo => Press Ctrl+C to stop the server
 echo.
 
-:: Open browser after 2 seconds
-timeout /t 2 /nobreak >nul
-start "" "%URL%"
-
-echo => Starting server...
-echo => Server is now running! Check your browser.
-echo => This window will stay open to show server status.
-echo => Press Ctrl+C to stop the server.
-echo.
-
 :: Start the server (this keeps the window open)
 cd "%SCRIPT_DIR%.."
 if not exist backend\server.js (
@@ -218,7 +199,7 @@ echo.
 echo => Press any key to start the server...
 pause >nul
 
-echo => Starting FileShare server...
+echo => Starting FileShare server. Your browser opens when it is ready.
 node backend/server.js
 
 popd

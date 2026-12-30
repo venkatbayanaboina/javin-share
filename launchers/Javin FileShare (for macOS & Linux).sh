@@ -4,12 +4,11 @@ set -euo pipefail
 # Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BACKEND_DIR="$SCRIPT_DIR/../backend"
-PORT=4000
 
 # 2. Add common Node.js installation paths to PATH if not already present
 NVM_NODE_DIR=""
 if [ -d "$HOME/.nvm/versions/node" ]; then
-  LATEST_NVM=$(ls "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1 || echo "")
+  LATEST_NVM=$(ls "$HOME/.nvm/versions/node" 2>/dev/null | sort -V | tail -n 1 || echo "")
   if [ -n "$LATEST_NVM" ]; then
     NVM_NODE_DIR="$HOME/.nvm/versions/node/$LATEST_NVM/bin"
   fi
@@ -79,9 +78,6 @@ if [ -z "$CUSTOM_HOST" ]; then
   echo "=> Configured standard local host: $CUSTOM_HOST"
 fi
 
-DISPLAY_HOST="$CUSTOM_HOST"
-URL="https://$DISPLAY_HOST:$PORT"
-
 echo "========================================"
 echo "    JAVIN FileShare Launcher"
 echo "========================================"
@@ -89,7 +85,6 @@ echo "=> Detected IP: $DEVICE_IP"
 if [ -n "$CUSTOM_HOST" ]; then
   echo "=> Custom Host: $CUSTOM_HOST"
 fi
-echo "=> Target URL:  $URL"
 echo "========================================"
 echo
 
@@ -104,21 +99,24 @@ if [ ! -d "$BACKEND_DIR/node_modules" ]; then
 fi
 
 # 6. Ensure HTTPS certificates are generated and trusted
+# A new certificate means a password prompt here and a new warning on every phone, so keep the
+# old one for as long as it works.
+cert_is_usable() {
+  local cert="$BACKEND_DIR/certs/cert.pem" text
+  [ -f "$cert" ] && [ -f "$BACKEND_DIR/certs/key.pem" ] || return 1
+  openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null 2>&1 || return 1
+  text=$(openssl x509 -in "$cert" -noout -text)
+  [[ "$text" == *"Digital Signature"* && "$text" == *"$CUSTOM_HOST"* ]]
+}
+
 REGENERATE_CERT=false
-if [ ! -f "$BACKEND_DIR/certs/cert.pem" ] || [ ! -f "$BACKEND_DIR/certs/key.pem" ]; then
-  REGENERATE_CERT=true
-else
-  # Check if existing cert has correct key usage flags
-  if ! openssl x509 -in "$BACKEND_DIR/certs/cert.pem" -text -noout | grep -q "Digital Signature, Key Encipherment"; then
-    echo "=> Certificate has incorrect key usage, regenerating..."
-    REGENERATE_CERT=true
-  fi
-fi
+cert_is_usable || REGENERATE_CERT=true
 
 if [ "$REGENERATE_CERT" = true ]; then
   echo "=> Generating self-signed certs for IP: $DEVICE_IP..."
   mkdir -p "$BACKEND_DIR/certs"
-  
+  OLD_CERT=$(openssl x509 -in "$BACKEND_DIR/certs/cert.pem" -noout -fingerprint -sha1 2>/dev/null | cut -d= -f2 | tr -d ':' || true)
+
   cat > "$BACKEND_DIR/certs/cert.conf" << EOF
 [req]
 distinguished_name = req_distinguished_name
@@ -154,13 +152,18 @@ EOF
     fi
   fi
 
-  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$BACKEND_DIR/certs/key.pem" -out "$BACKEND_DIR/certs/cert.pem" -days 365 -config "$BACKEND_DIR/certs/cert.conf" -extensions v3_req
+  # The key must never be readable for other users of this computer, not even for a moment.
+  rm -f "$BACKEND_DIR/certs/key.pem"
+  (umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -keyout "$BACKEND_DIR/certs/key.pem" -out "$BACKEND_DIR/certs/cert.pem" -days 365 -config "$BACKEND_DIR/certs/cert.conf" -extensions v3_req)
   rm "$BACKEND_DIR/certs/cert.conf"
   echo "=> ✓ Certificates generated!"
   echo
 
   echo "=> Installing certificate to system trust store (requires administrator password)..."
   if [[ "${OSTYPE:-}" == darwin* ]]; then
+    if [ -n "$OLD_CERT" ]; then
+      sudo security delete-certificate -t -Z "$OLD_CERT" /Library/Keychains/System.keychain >/dev/null 2>&1 || true
+    fi
     sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$BACKEND_DIR/certs/cert.pem" 2>/dev/null || true
   else
     if command -v update-ca-certificates >/dev/null 2>&1; then
@@ -179,15 +182,9 @@ EOF
   echo
 fi
 
-# 7. Set up app icons
-if [ ! -f "$SCRIPT_DIR/icon.png" ]; then
-  echo "=> Downloading custom sharing icon..."
-  curl -s -L -o "$SCRIPT_DIR/icon.png" "https://img.icons8.com/color/512/share.png" || true
-  echo "=> ✓ Icon downloaded!"
-  echo
-fi
+chmod 600 "$BACKEND_DIR/certs/key.pem"
 
-# 8. Set up Linux desktop entry if on Linux
+# 7. Set up Linux desktop entry if on Linux
 if [[ "${OSTYPE:-}" != darwin* ]]; then
   DESKTOP_FILE="$SCRIPT_DIR/Javin FileShare (for Linux).desktop"
   echo "=> Registering Linux Desktop Shortcuts..."
@@ -216,24 +213,7 @@ EOF
   echo
 fi
 
-# 9. Start the Node.js server in the background and open the browser
-echo "=> Starting backend server..."
+# 8. Start the server. It opens the browser itself as soon as it is ready.
+echo "=> Starting JAVIN FileShare..."
 cd "$SCRIPT_DIR/.."
-node backend/server.js &
-SERVER_PID=$!
-
-cleanup() {
-  kill "$SERVER_PID" 2>/dev/null || true
-}
-trap cleanup EXIT
-
-sleep 2
-echo "=> Opening browser to secure link..."
-if command -v open >/dev/null 2>&1; then
-  open "$URL"
-elif command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$URL"
-fi
-
-# Wait for server shutdown (e.g. host exit session)
-wait "$SERVER_PID"
+exec node backend/server.js

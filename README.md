@@ -1,205 +1,88 @@
-# JAVIN FileShare — High-Performance LAN File Sharing
+# JAVIN FileShare
 
 [![Tests](https://github.com/venkatbayanaboina/Javin-Share-/actions/workflows/ci.yml/badge.svg)](https://github.com/venkatbayanaboina/Javin-Share-/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D_18.0.0-green.svg)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-green.svg)](https://nodejs.org/)
 
-**JAVIN FileShare** is a secure, high-performance local network (LAN) file-sharing platform designed for rapid, direct transfers between devices on the same Wi-Fi network or mobile hotspot. By eliminating cloud dependencies, JAVIN FileShare ensures maximum bandwidth utilization and strict data privacy—your files never leave your local physical network.
+Send files between phones and computers on the same Wi-Fi. One computer runs the app, everyone else
+only needs a browser. Files never leave your network.
 
----
+![The page on a computer, with a connected phone](docs/screenshots/light.jpg)
 
-## Key Features
+- **Join with the camera.** Scan the QR code, or type the address and a 6-digit PIN.
+- **Many files at once.** Receivers accept once for the whole selection. Several devices can send at
+  the same time, each to everyone in the session.
+- **Fast with large files.** Receivers download while the sender is still uploading. The app is
+  several times faster than Wi-Fi, so your network sets the speed.
+- **Interruptions do not matter.** A transfer continues where it stopped when a device loses its
+  connection.
+- **Private.** Encrypted connection, no accounts, nothing loaded from the internet.
 
-* **Multi-Platform Support**: Fully responsive web client compatible with Windows, macOS, Linux, iOS, and Android modern browsers.
-* **Instant Session Joining**: Passwordless pairing via dynamically generated **PINs** and high-contrast **QR codes**.
-* **Zero-Cloud Architecture**: Encrypted TLS-based transport (`HTTPS`) communicating directly between devices over the local network.
-* **Large File Capacities**: Support for files up to **50 GB** and beyond, controlled dynamically by configurable upload caps.
-* **Real-time Session Sync**: Real-time page coordination, lock states, download queues, and progress tracking powered by **Socket.IO**.
-* **Authoritative Security**: Host-only administrative controls, automated failed PIN rate-limiting, and deep path/filename sanitization.
+![The page in dark colours](docs/screenshots/dark.jpg)
 
----
+## Start
 
-## How it Works: Core Architecture
+You need [Node.js](https://nodejs.org) 22.18 or newer. On Windows also
+[Git](https://git-scm.com/download/win), which brings the tool that creates the certificate. The first
+start needs an internet connection and takes about a minute.
 
-JAVIN FileShare uses a **server-relayed transfer architecture** controlled by a dynamic **Transfer Coordinator Service**. Rather than relying on fragile WebRTC peer-to-peer handshakes which frequently fail across strict corporate routers, the platform orchestrates transfers using three optimized strategies:
+Open the file for your system in the `launchers` folder:
 
-```mermaid
-flowchart TD
-    Coordinator[Transfer Coordinator] -->|Resolves Strategy| Disk[Relay Disk Strategy]
-    Coordinator -->|Resolves Strategy| Stream[Relay Stream Strategy]
-    Coordinator -->|Resolves Strategy| Buffered[Relay Buffered Strategy]
+| System  | File                                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| macOS   | `FileShare (for macOS).command`                                                                     |
+| Windows | `setup (for Windows).bat` as administrator the first time, then `Javin FileShare (for Windows).vbs` |
+| Linux   | `Javin FileShare (for macOS & Linux).sh`                                                            |
 
-    Disk -->|Busboy| Storage[(Disk Cache)]
-    Disk -->|HTTP Range| Downloader1[Receiver 1]
+The browser opens by itself. On the other devices, scan the code. They show a **security warning the
+first time**, because the certificate was made by your own computer. Choose _Advanced_ or _Show
+details_ and continue.
 
-    Stream -->|Real-time memory pipe| Downloader2[Receiver 2]
-    Stream -->|Multi-receiver fanout| Downloader3[Receiver 3]
+To stop, open the session settings at the top right and choose _End session_.
 
-    Buffered -->|Under Threshold| Memory[(RAM Buffer)]
-    Buffered -->|> Spool Threshold| DiskSpill[(Disk Spill)]
-```
+## Settings
 
-### 1. Relay Disk Strategy (`relay-disk`)
-* **Behavior**: Chunks are uploaded and written to disk under the temporary uploads cache using stream-based Busboy parsers.
-* **Optimization**: Served to receivers using HTTP **Range-based requests**, allowing for robust partial content serving, chunk offset uploads, and transfer resumption after network disconnection.
+Copy `.env.example` to `.env`. Every setting is explained there. The most useful:
 
-### 2. Relay Stream Strategy (`relay-stream`)
-* **Behavior**: Uploaded bytes are piped **directly and in real-time** from the sender's upload socket/request into the connected receivers' active HTTP download streams using in-memory PassThrough pipelines.
-* **Optimization**: Multi-receiver fan-out with zero disk footprint and near-instantaneous starting latencies.
+| Setting               | Default   |                                                                                 |
+| --------------------- | --------- | ------------------------------------------------------------------------------- |
+| `PORT`                | `4000`    |                                                                                 |
+| `MAX_FILE_SIZE_BYTES` | 50 GB     | Largest file                                                                    |
+| `PIN_EXPIRY_MS`       | 5 minutes | How long a PIN is valid                                                         |
+| `TRANSFER_MODE`       | `disk`    | `memory` never stores files on the host, but the slowest receiver sets the pace |
 
-### 3. Relay Buffered Strategy (`relay-buffered`)
-* **Behavior**: A highly optimized hybrid strategy. 
-* **Optimization**: Files smaller than the `spoolThresholdBytes` are kept entirely in-memory for lightning-fast RAM-to-RAM pipelining. If a file exceeds this threshold, the strategy automatically spools and spills remaining chunks to disk on-the-fly, keeping server memory usage constant.
-* **Memory Safety & Sequential Integrity (Updated)**:
-  * **Lagging Queue Pattern**: Catching-up and late-connecting downloaders read spooled disk chunks first. New live chunks are queued in memory and flushed in order after catch-up is complete, preventing out-of-order chunk interleaving (file corruption).
-  * **Backpressured Pipe**: Spooled disk reads use a backpressured stream pipe to pause reading if a receiver is slow.
-  * **16MB Safety Hard-cap**: Automatically drops extremely stalled downloaders whose queued buffers exceed 16MB to prevent RAM exhaustion.
-
-Here is the detailed flow diagram for the updated `relay-buffered` strategy:
-
-```mermaid
-graph TD
-    A[Sender Uploads Chunks] --> B{Spooling Threshold Exceeded?}
-    B -- No --> C[Buffer in Memory]
-    B -- Yes --> D[Spool to Disk File]
-    
-    D --> E[writeChunkToBranches]
-    C --> E
-    
-    E --> F[Active Branches Map]
-    E --> G[Catching-up Receivers Map]
-    
-    H[Receiver Connects] --> I{Is Spooled?}
-    I -- No --> J[Read Memory Buffer & Join Active Branches]
-    I -- Yes --> K[Pipe Disk Spool up to current byte offset]
-    K --> L[Buffer new live chunks in catching-up queue]
-    L --> M[Disk read finishes -> Flush queue -> Join Active Branches]
-```
-
----
-
-## Directory Structure
-
-```
-Javin-Share-/
-├── backend/
-│   ├── server.js                 # Launcher entrypoint (boots index.js)
-│   ├── src/
-│   │   ├── config.js             # Shared app & strategy configuration
-│   │   ├── routes/               # HTTP endpoints (health, upload, download, session)
-│   │   ├── sockets/              # Socket.IO handlers & room management
-│   │   ├── state/                # Store singleton (sessions, active files, download queues)
-│   │   └── services/
-│   │       ├── transfer/         # Coordinator & Strategies (disk, stream, buffered)
-│   │       ├── session.service   # Host-client handshake & state orchestration
-│   │       └── download-queue    # Multi-client queue and backpressure services
-│   └── test/                     # 34-test Suite (unit & integration)
-├── frontend/
-│   ├── host.html                 # Host admin panel (PIN/QR generator)
-│   ├── join-pin.html             # Client pin verification portal
-│   ├── session.html              # Central Session file sharing hub
-│   ├── send-files.html           # Sender file-staging interface
-│   ├── receive-files.html        # Receiver queuing & progress interface
-│   ├── session-ended.html        # Session termination interface
-│   └── assets/js/                # Client ES6 Modules (core, pages, and socket drivers)
-├── docs/
-│   ├── FINAL_PLAN.md             # Spec audits & deferred timers implementation plan
-│   ├── POST_RESTRUCTURE_ROADMAP.md # Detailed track progress and engineering logs
-│   ├── PHASE_PROGRESS.md        # Checkbox-level phase progress manifest
-│   ├── SECURITY.md               # LAN security model and rate-limit controls
-│   └── benchmarks/               # Network performance logs & LAN benchmark configurations
-├── package.json                  # Root script orchestration
-├── setup.bat / setup.sh          # Native platform installer scripts
-└── start.sh                      # Native platform execution scripts
-```
-
-*Note: Legacy endpoints (such as `/main.html`, `/index.html`) automatically issue **301 permanent redirects** to the correct, modern thinned functional shells.*
-
----
-
-## Prerequisites
-
-* **Node.js 18.0.0+**
-* **Git** (includes OpenSSL on Windows for local self-signed TLS cert generation)
-
----
-
-## Quick Start
-
-### 1. Windows Execution
-Double-click `setup.bat` (automatically provisions certs, installs modules, and spins up the server), or run:
-```cmd
-cd backend
-npm install
-node server.js
-```
-
-### 2. macOS / Linux Execution
-Execute the shell launcher to automatically run configuration audits and boot:
-```bash
-./start.sh
-```
-Or run manually:
-```bash
-cd backend
-npm install
-node server.js
-```
-
-Navigate to `https://<your-host-lan-ip>:4000` (or `https://localhost:4000` on the hosting machine) in any modern browser. Accept the local self-signed SSL certificate warning to begin.
-
----
-
-## Development & Verification
-
-JAVIN FileShare enforces a strict continuous-integration quality standard. Adjust performance parameters by copying `.env.example` to `.env`.
+## Development
 
 ```bash
-# Install dependencies
-cd backend && npm install
-
-# Boot development environment with hot-reloading
-npm run dev
-
-# Run comprehensive 34-test suite (unit, integration, and strategy tests)
+npm install          # also installs backend and frontend
+npm start            # builds the page when its source has changed
 npm test
-
-# Run isolated transfer optimization strategy tests
-npm run test:opt
-
-# Run code linters (ESLint)
+npm run typecheck
 npm run lint
-
-# Audit source formatting (Prettier)
-npm run format:check
+npm run format
+npm run benchmark
 ```
 
----
+```
+backend/
+  src/server.ts        HTTPS server
+  src/sockets.ts       live messages
+  src/protocol.ts      message types, shared with the page
+  src/http/            requests, uploads, downloads
+  src/session/         devices, access, PIN
+  src/transfer/        offers, and passing files on
+  test/                run against a real HTTPS server
+frontend/
+  src/lib/             connection and uploads
+  src/components/      React
+  src/styles/          colours, controls, layout
+launchers/
+docs/
+```
 
-## Configuration Variables
-
-| Variable | Type | Default | Description |
-|----------|------|---------|-------------|
-| `PORT` | `Number` | `4000` | Local network HTTPS port. |
-| `MAX_FILE_SIZE_BYTES` | `Number` | `53,687,091,200` | Strict file upload cap (default: 50 GiB). |
-| `PIN_MAX_ATTEMPTS` | `Number` | `8` | Failed verification attempts permitted before lockout. |
-| `TRANSFER_DEFAULT_STRATEGY` | `String` | `'relay-disk'` | Default fallback transfer mode (`relay-disk`, `relay-buffered`). |
-| `TRANSFER_ENABLE_STREAM_RELAY`| `Boolean`| `false` | Set `true` to enable pipe-through stream modes. |
-| `TRANSFER_SPOOL_THRESHOLD_BYTES`| `Number`| `268,435,456` | Spool boundary for buffered strategy (default: 256 MiB). |
-
----
-
-## Security Model
-
-JAVIN FileShare is optimized for **trusted local area networks** (such as home, small-office, or closed private networks). 
-* **Dynamic Timer Controls**: Countdown redirects and grace windows are authoritative and held securely on the server.
-* **Administrative Controls**: Grace shutdowns are host-restricted and authenticated at the socket/session level.
-* **Malicious Input Defense**: Paths, names, and identifiers are deeply validated against traversal payloads.
-
-For full detail, refer to the [LAN Security Manifest (docs/SECURITY.md)](docs/SECURITY.md).
-
----
+The backend is TypeScript that Node runs directly. The page is React with TypeScript, built by Vite.
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT, see [LICENSE](LICENSE).

@@ -63,40 +63,7 @@ If Not objFSO.FolderExists(backendPath & "\node_modules") Then
     objShell.Run "cmd.exe /c npm install --silent", 0, True
 End If
 
-' 4. Run the Node.js server silently with a hidden window (style 0)
+' 4. Run the Node.js server with a hidden window (style 0). It opens the browser when it is ready,
+'    which takes a little longer the first time.
 objShell.CurrentDirectory = projectRoot
 objShell.Run "node backend/server.js", 0, False
-
-' 5. Wait a moment for server initialization
-WScript.Sleep 2000
-
-' 6. Extract CUSTOM_HOST from .env if available
-Dim customHost, displayHost
-customHost = ""
-displayHost = "localhost"
-If objFSO.FileExists(envPath) Then
-    On Error Resume Next
-    Dim objFile, strLine
-    Set objFile = objFSO.OpenTextFile(envPath, 1)
-    If Err.Number = 0 Then
-        Do Until objFile.AtEndOfStream
-            strLine = objFile.ReadLine
-            If InStr(strLine, "CUSTOM_HOST=") = 1 Then
-                customHost = Mid(strLine, 13)
-                customHost = Replace(customHost, """", "")
-                customHost = Replace(customHost, "'", "")
-                customHost = Trim(customHost)
-                Exit Do
-            End If
-        Loop
-        objFile.Close
-    End If
-    On Error GoTo 0
-End If
-
-If customHost <> "" Then
-    displayHost = customHost
-End If
-
-' 7. Open browser to custom host to ensure secure connection and PWA support
-objShell.Run "cmd.exe /c start https://" & displayHost & ":4000", 0, False

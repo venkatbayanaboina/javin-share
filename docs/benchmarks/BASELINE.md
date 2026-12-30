@@ -1,5 +1,7 @@
 # Transfer benchmarks (TO-0)
 
+> Describes version 2. The transfer code was rewritten for version 3: see [PROTOCOL.md](../PROTOCOL.md) and run `npm run benchmark`.
+
 Baseline measurements for all strategies under different network interfaces and client concurrencies.
 
 ## Results
