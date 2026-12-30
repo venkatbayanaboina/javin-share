@@ -1,5 +1,7 @@
 # Architecture Evaluation and Performance Benchmarking Report
 
+> Describes version 2. The transfer code was rewritten for version 3: see [PROTOCOL.md](PROTOCOL.md) and run `npm run benchmark`.
+
 This document provides a comprehensive evaluation of the JAVIN Share file transfer architecture. It describes the test methodologies, integration test verification, server resource profiling under load, and the CLI benchmarking suite.
 
 ---

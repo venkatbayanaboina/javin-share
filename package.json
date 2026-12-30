@@ -1,30 +1,22 @@
 {
   "name": "javin-fileshare",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "type": "module",
-  "description": "Local-network file sharing with PIN/QR session workflow",
+  "description": "Send files between devices on the same Wi-Fi",
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
+    "build": "npm run build --prefix frontend",
     "test": "npm test --prefix backend",
-    "test:unit": "npm run test:unit --prefix backend",
-    "test:integration": "npm run test:integration --prefix backend",
-    "test:opt": "npm run test:opt --prefix backend",
-    "lint": "npm run lint --prefix backend",
-    "lint:frontend": "eslint frontend/assets/js frontend/sw.js",
-    "format": "npm run format --prefix backend && prettier --write \"frontend/assets/js/**/*.js\" \"frontend/sw.js\"",
-    "format:check": "npm run format:check --prefix backend && prettier --check \"frontend/assets/js/**/*.js\" \"frontend/sw.js\"",
-    "postinstall": "npm install --prefix backend"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.15.0",
-    "eslint": "^9.15.0",
-    "globals": "^15.12.0",
-    "prettier": "^3.3.3"
+    "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
+    "format": "npm run format --prefix backend",
+    "format:check": "npm run format:check --prefix backend",
+    "benchmark": "npm run benchmark --prefix backend",
+    "postinstall": "npm install --prefix backend && npm install --prefix frontend"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "license": "MIT",
   "repository": {

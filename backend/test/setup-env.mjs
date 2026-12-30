@@ -1,8 +1,11 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-process.env.UPLOADS_DIR = path.join(__dirname, 'uploads-test');
-process.env.OPEN_BROWSER = 'false';
-process.env.LOG_LEVEL = 'error';
-process.env.JAVIN_TEST = '1';
+Object.assign(process.env, {
+  UPLOADS_DIR: path.join(import.meta.dirname, '..', 'uploads-test', String(process.pid)),
+  OPEN_BROWSER: 'false',
+  CUSTOM_HOST: 'share.test.local',
+  // The tests run against the real HTTPS server with a certificate made for them.
+  NODE_TLS_REJECT_UNAUTHORIZED: '0',
+  NODE_NO_WARNINGS: '1',
+});
+process.removeAllListeners('warning');

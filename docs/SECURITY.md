@@ -1,60 +1,67 @@
-# JAVIN FileShare — Security Model
+# Security
 
-This document describes the trust boundaries and controls implemented for the LAN file-sharing server.
+JAVIN FileShare is made for people who share a Wi-Fi network, not for the open internet. Files go
+over an encrypted connection to the host computer and from there to the receivers. They never leave
+the local network.
 
-## Threat model (summary)
+## Who can do what
 
-| Asset | Risk | Mitigation |
-|-------|------|------------|
-| Host machine | Any peer stops the Node process | `POST /api/shutdown` and `announce-shutdown` require **host** `peerId` in an active session |
-| Session PIN (6 digits) | Brute force on join | Per-IP (+ per-session) rate limit, lockout, `429` + `Retry-After` |
-| Uploaded files | Disk exhaustion / path traversal | Busboy `fileSize` limit; sanitized filenames; storage path derived from validated ids (`fileId` rejected unless it matches `[a-zA-Z0-9_-]{1,64}` at the socket handler, the coordinator, and the strategy) |
-| Downloads | Path traversal / header injection | Resolve stored path under `uploads/`; safe `Content-Disposition` |
-| Debug data | Queue state leak | `/debug/queues` **removed** |
+|                                 | Host computer    | Joined device    | Anyone else on the network |
+| ------------------------------- | ---------------- | ---------------- | -------------------------- |
+| See the PIN and QR code         | yes              | no               | no                         |
+| See the other devices           | yes              | yes              | no                         |
+| See a transfer                  | if it takes part | if it takes part | no                         |
+| Send files                      | yes              | yes              | no                         |
+| Download a file                 | if it accepted   | if it accepted   | no                         |
+| Remove devices, end the session | yes              | no               | no                         |
 
-## Trust assumptions
+- Browsers **on the computer that runs the server** act as the host. The server recognises them by
+  the address of the connection, never by a header.
+- Every other browser needs the **6-digit PIN**. The QR code contains it, so treat a photo of the
+  code like the PIN itself. It is in the part of the address that browsers do not send to servers.
 
-- Users are on a **trusted local network** (home/office Wi‑Fi). TLS uses a **self-signed** certificate; clients must accept the cert once.
-- Anyone who can reach the server IP/port can attempt to join if they guess or obtain the PIN and session id.
-- The **host** is trusted to run and stop the server.
+## How access works
 
-## Controls
+- A correct PIN gives the browser a random token in a cookie (`HttpOnly`, `Secure`,
+  `SameSite=Strict`). Every request and every live connection needs it.
+- A device id belongs to the token that first used it, for the whole session. Knowing the id of
+  another device is of no use.
+- Who acts is always taken from the connection, never from the content of a message.
+- Removing a device withdraws its token and changes the PIN.
+- After 8 wrong PINs an address has to wait 5 minutes. After 60 from all addresses together, everyone
+  has to. A PIN is valid for 5 minutes.
 
-### Host-only shutdown
+## Protection against web pages and hostile devices
 
-- **HTTP:** `POST /api/shutdown` body: `{ force: true, sessionId, peerId }` — server checks `peerId` is `role: 'host'` in `sessionId`.
-- **Socket:** `announce-shutdown` with `{ sessionId, peerId }` — same check before `server-shutdown` broadcast.
+- The server answers only to its own addresses and accepts live connections only from its own page.
+  Another website that is open on the host computer cannot read the PIN or act for the user.
+- A strict Content Security Policy allows only scripts, styles and fonts from the server itself. The
+  page loads nothing from the internet.
+- Files are always sent as downloads, with a type that no browser runs.
+- File and device names are cleaned before they are stored, shown or logged. Names on disk are made
+  up by the server.
+- Messages are checked for their shape and size. A broken one is ignored and cannot stop the server.
+- The size of a file is fixed by the offer. An upload that sends more is refused. The host keeps 512
+  MB of its disk free.
+- There are limits for devices per browser, offers, files per offer, and connections that do nothing.
 
-### PIN rate limiting
+## The certificate
 
-Environment variables (see `.env.example`):
+The launcher creates a certificate for this computer, because no public authority issues one for a
+private network. Other devices show a warning the first time. The connection is encrypted all the
+same, but the warning means that the browser cannot confirm which computer it is talking to.
 
-- `PIN_MAX_ATTEMPTS` (default 8) per window
-- `PIN_RATE_WINDOW_MS` (default 15 minutes)
-- `PIN_LOCKOUT_MS` (default 5 minutes)
+`backend/certs/key.pem` is readable only for you and must never be shared or committed. **Early
+versions of this repository contained a key.** Those keys are public. If your certificate comes from
+the repository, delete the two files in `backend/certs` and start the launcher again.
 
-Applies to `POST /api/verify-pin` and `POST /api/find-session-by-pin`.
+## Limits
 
-### Upload limits
+- Anyone who has the PIN is in. Remove a device you do not know in the session settings.
+- Files wait unencrypted on the host's disk until every receiver has them, or five minutes after the
+  last activity. With `TRANSFER_MODE=memory` they are never stored.
+- The person at the host computer could read files that pass through it.
 
-- `MAX_FILE_SIZE_BYTES` (default 50 GiB) enforced via Busboy `limits.fileSize` and stream byte counting.
-- Single file per request (`limits.files: 1`).
-- `fileId` must match `[a-zA-Z0-9_-]{1,64}` — enforced for **every** source: `x-file-id` header, `?fileId=` query, multipart form field, and the socket `request-to-send` payload. The coordinator re-validates before any strategy uses the id, and `relay-disk` re-checks as defense-in-depth, because the id is interpolated into on-disk paths (`uploads/{sessionId}-{fileId}`, `spool-{sessionId}-{fileId}`).
+## Reporting a problem
 
-### Download safety
-
-- `sessionId` and `fileId` validated as safe ids.
-- On-disk path must equal `uploads/{sessionId}-{fileId}` (resolved, no `..`).
-- Optional `?receiver=` must be a connected peer in the session.
-- Filename sanitized for `Content-Disposition`.
-
-## Out of scope (current release)
-
-- Authentication beyond session PIN
-- Encryption at rest for uploads
-- Multi-tenant / internet exposure hardening
-- WebRTC or P2P (relay-only transfer)
-
-## Reporting
-
-For security issues, contact the repository maintainer privately rather than opening a public issue with exploit details.
+Please contact the maintainer privately instead of opening a public issue.

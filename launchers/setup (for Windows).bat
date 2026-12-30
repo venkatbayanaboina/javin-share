@@ -5,10 +5,17 @@ set SCRIPT_DIR=%~dp0
 set BACKEND_DIR=%SCRIPT_DIR%..\backend
 set PORT=4000
 
+:: Started as administrator, a script begins in the Windows folder
+cd /d "%SCRIPT_DIR%"
+
 :: Extract CUSTOM_HOST from .env using PowerShell
 set CUSTOM_HOST=
 for /f "usebackq tokens=*" %%i in (`powershell -Command "if (Test-Path '..\.env') { $match = Select-String -Path '..\.env' -Pattern '^CUSTOM_HOST='; if ($match) { $match.Line.Split('=')[1].Trim(\"'`\" \") } }" 2^>nul`) do (
     set CUSTOM_HOST=%%i
+)
+
+for /f "usebackq tokens=*" %%i in (`powershell -Command "if (Test-Path '..\.env') { $match = Select-String -Path '..\.env' -Pattern '^PORT='; if ($match) { $match.Line.Split('=')[1].Trim(\"'`\" \") } }" 2^>nul`) do (
+    set PORT=%%i
 )
 
 :: Get the device's IP address
@@ -20,10 +27,7 @@ for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
 if "%DEVICE_IP%"=="" set DEVICE_IP=localhost
 if "%DEVICE_IP%"=="127.0.0.1" set DEVICE_IP=localhost
 
-set DISPLAY_HOST=%DEVICE_IP%
-if not "%CUSTOM_HOST%"=="" set DISPLAY_HOST=%CUSTOM_HOST%
-
-set URL=https://%DISPLAY_HOST%:%PORT%
+set URL=https://localhost:%PORT%
 
 echo ========================================
 echo    JAVIN FileShare - Complete Setup
@@ -161,15 +165,6 @@ if exist "%BACKEND_DIR%\certs\cert.pem" (
     echo => ✓ Certificate installed successfully!
   )
 
-  echo => Setting up application icon...
-  :: Download a beautiful sharing icon (.ico) to launchers folder using PowerShell
-  powershell -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; (New-Object System.Net.WebClient).DownloadFile('https://img.icons8.com/color/48/share.ico', '%SCRIPT_DIR%icon.ico')" 2>nul
-  if exist "%SCRIPT_DIR%icon.ico" (
-    echo => ✓ Application icon downloaded successfully!
-  ) else (
-    echo => ⚠️ Warning: Could not download application icon. Fallback icon will be used.
-  )
-
   echo => Creating desktop shortcut...
   :: Create Windows desktop shortcut using PowerShell
   powershell -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut(\"$env:PUBLIC\Desktop\JAVIN FileShare.lnk\"); $Shortcut.TargetPath = \"%SCRIPT_DIR%Javin FileShare (for Windows).vbs\"; $Shortcut.WorkingDirectory = \"%SCRIPT_DIR%\"; if (Test-Path \"%SCRIPT_DIR%icon.ico\") { $Shortcut.IconLocation = \"%SCRIPT_DIR%icon.ico\" }; $Shortcut.Save()" 2>nul
@@ -195,16 +190,6 @@ echo => All setup complete! Starting server...
 echo => Press Ctrl+C to stop the server
 echo.
 
-:: Schedule the browser to open once the server answers (probes localhost,
-:: independent of the QR hostname). Runs minimized and exits by itself.
-start "" /min cmd /c "for /l %%i in (1,1,30) do @(curl -sk -o nul https://localhost:%PORT%/api/v1/health 2>nul && (start "" https://localhost:%PORT% & exit /b) & timeout /t 1 >nul)"
-
-echo => Starting server...
-echo => Server is now running! Check your browser.
-echo => This window will stay open to show server status.
-echo => Press Ctrl+C to stop the server.
-echo.
-
 :: Start the server (this keeps the window open)
 cd "%SCRIPT_DIR%.."
 if not exist backend\server.js (
@@ -218,7 +203,8 @@ echo.
 echo => Press any key to start the server...
 pause >nul
 
-echo => Starting FileShare server...
+echo => Starting FileShare server. Your browser opens when it is ready.
+set OPEN_BROWSER=true
 node backend/server.js
 
 popd

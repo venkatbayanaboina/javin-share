@@ -1,0 +1,98 @@
+:root {
+  --font: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --radius-xl: 28px;
+
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* Morning light: cool sea-glass on one side, warm apricot on the other. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e4ecec;
+  --bg-cool: #a9d8d2;
+  --bg-sky: #bcd3ee;
+  --bg-warm: #fbd0ae;
+  --ring: rgb(11 90 84 / 0.13);
+
+  --text: #10231f;
+  --text-2: #465a57;
+  --line: rgb(16 48 44 / 0.12);
+  --control-line: rgb(16 48 44 / 0.52);
+
+  --glass: rgb(255 255 255 / 0.58);
+  --glass-solid: #f6faf9;
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-shadow: 0 1px 2px rgb(16 48 44 / 0.06), 0 24px 48px -24px rgb(16 48 44 / 0.28);
+  --inset: rgb(255 255 255 / 0.55);
+  --inset-hover: rgb(255 255 255 / 0.85);
+  --track: rgb(16 48 44 / 0.12);
+
+  --accent: #0a6f66;
+  --accent-top: #12857a;
+  --accent-text: #075e56;
+  --accent-soft: rgb(10 111 102 / 0.11);
+  --on-accent: #ffffff;
+  --accent-glow: rgb(10 111 102 / 0.45);
+
+  --warm: #c2571a;
+  --warm-text: #9a400d;
+  --warm-soft: rgb(214 104 38 / 0.13);
+
+  --danger: #b3261e;
+  --danger-text: #a11d17;
+  --danger-soft: rgb(179 38 30 / 0.1);
+
+  --scrim: rgb(16 35 31 / 0.32);
+}
+
+/* Night harbour: near-black green with the same two lights, dimmed. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a1212;
+  --bg-cool: #0f4d49;
+  --bg-sky: #16304f;
+  --bg-warm: #57301a;
+  --ring: rgb(150 226 214 / 0.1);
+
+  --text: #ebf3f1;
+  --text-2: #a5b8b4;
+  --line: rgb(220 245 240 / 0.12);
+  --control-line: rgb(220 245 240 / 0.42);
+
+  --glass: rgb(24 38 38 / 0.58);
+  --glass-solid: #152121;
+  --glass-edge: rgb(225 250 245 / 0.16);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 28px 56px -24px rgb(0 0 0 / 0.7);
+  --inset: rgb(220 245 240 / 0.06);
+  --inset-hover: rgb(220 245 240 / 0.11);
+  --track: rgb(220 245 240 / 0.14);
+
+  --accent: #56cdbd;
+  --accent-top: #7ce0d2;
+  --accent-text: #7bdccf;
+  --accent-soft: rgb(86 205 189 / 0.14);
+  --on-accent: #04211d;
+  --accent-glow: rgb(86 205 189 / 0.32);
+
+  --warm: #f2a063;
+  --warm-text: #f7b685;
+  --warm-soft: rgb(242 160 99 / 0.15);
+
+  --danger: #f08a80;
+  --danger-text: #f6a49b;
+  --danger-soft: rgb(240 138 128 / 0.14);
+
+  --scrim: rgb(3 8 8 / 0.6);
+}

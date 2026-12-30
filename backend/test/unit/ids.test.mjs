@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSafeId } from '../../src/utils/ids.js';
+import { isSafeId } from '../../src/utils/ids.ts';
 
 describe('isSafeId', () => {
   it('accepts alphanumeric ids', () => {

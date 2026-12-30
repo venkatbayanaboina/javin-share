@@ -1,63 +1,37 @@
-# Manual Test Checklist (Pre-Restructure Baseline)
+# Manual test checklist
 
-Run this checklist before and after each restructure phase to catch regressions.
+The automatic tests cover the server. This list is for what only real devices show. Use at least one
+iPhone and one Android phone.
 
-## Setup
+## Start
 
-- [ ] `npm install` from repo root completes without errors
-- [ ] `npm start` starts server on port 4000
-- [ ] Browser opens to HTTPS host page (or manual navigate works)
-- [ ] Certificate trusted (no blocking security warning)
+- [ ] The launcher starts the app on a computer that never ran it, and opens the browser
+- [ ] macOS, Windows, Linux
+- [ ] The second start is quick and asks for nothing
 
-## Host flow
+## Join
 
-- [ ] Host page loads, device name prompt or reuse works
-- [ ] QR code and PIN display
-- [ ] PIN timer counts down
-- [ ] Shutdown button stops server
+- [ ] The phone camera opens the page from the QR code, with the PIN filled in
+- [ ] The certificate warning can be passed as the help text describes
+- [ ] Typing the address and the PIN works
+- [ ] A wrong PIN is explained
 
-## Client join
+## Send and receive
 
-- [ ] Client opens PIN page via QR or manual URL
-- [ ] Valid PIN joins session
-- [ ] Invalid PIN shows error
-- [ ] Grace timer appears on host after client verifies
-- [ ] Host redirects to main (auto or "Go now")
+- [ ] Phone → computer and computer → phone: photo, long video (over 4 GB), 50 photos at once
+- [ ] Received files open, and are in the usual downloads folder
+- [ ] The browser asks at most once whether several downloads are allowed
+- [ ] Two receivers, one of them far from the router: the near one is not slowed down
+- [ ] Decline, cancel while sending, stop while receiving
 
-## Main page
+## Interruptions
 
-- [ ] Connected device count updates
-- [ ] Send button enables when host ready + peers connected
-- [ ] Exit session works (host and client)
+- [ ] Wi-Fi off for 10 seconds while sending: continues by itself
+- [ ] The screen of a phone stays on while a transfer runs, and turns off as usual afterwards
+- [ ] Phone locked for a minute while sending, and while receiving
+- [ ] Reload the page while receiving: the transfer goes on
 
-## Send / receive
+## Look
 
-- [ ] Send: file selection and "Request to Send" works
-- [ ] Receivers redirected to receive page
-- [ ] Accept/reject prompt appears on receivers
-- [ ] Upload progress shows on sender
-- [ ] Download completes on receiver
-- [ ] Transfer history updates
-
-## Edge cases
-
-- [ ] Page refresh on main preserves session
-- [ ] Second client can join same session
-- [ ] Only one sender at a time (send lock)
-
-## Platforms (spot check)
-
-- [ ] macOS host
-- [ ] Windows or Linux client (browser)
-- [ ] Mobile Safari or Chrome (optional)
-
-## Notes
-
-Record date, phase number, and any failures below:
-
-```
-Date:
-Phase:
-Tester:
-Failures:
-```
+- [ ] Light and dark, phone upright and sideways, large system font
+- [ ] Only with the keyboard, and with VoiceOver or TalkBack

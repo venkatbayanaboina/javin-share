@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeFilename, contentDispositionAttachment } from '../../src/utils/filename.js';
+import { sanitizeFilename, contentDispositionAttachment } from '../../src/utils/filename.ts';
 
 describe('sanitizeFilename', () => {
   it('strips directory traversal', () => {

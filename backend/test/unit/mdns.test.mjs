@@ -1,6 +1,6 @@
 import assert from 'assert';
 import { test, describe } from 'node:test';
-import { startMdnsResponder } from '../../src/services/mdns.service.js';
+import { startMdnsResponder } from '../../src/mdns.ts';
 
 describe('mDNS Service Tests', () => {
   test('returns null for non-local custom hosts', () => {
